@@ -139,10 +139,17 @@ function ocard(o){return`<div class="card"><div class="row sp"><b>${o.id} • Me
 function setO(id,k,v){mutate(d=>d.orders.find(o=>o.id===id)[k]=v)}
 function tPesanan(){
  const act=S.orders.filter(o=>!['Selesai','Batal'].includes(o.status)||o.bayar!=='Lunas'&&o.status==='Selesai').reverse();
- $('#tb').innerHTML=`<div class="card"><b>Scan QR pembayaran tunai</b><div class="row"><input id="kode" placeholder="Kode pesanan (ORD...)" style="flex:1;margin:0">
+ $('#tb').innerHTML=`<div class="card"><div class="row sp"><b>QRIS Toko</b><span class="badge ${S.set.qris?'Lunas':'Belum'}">${S.set.qris?'Sudah diunggah':'Belum ada'}</span></div>
+ ${S.set.qris?`<div class="qr"><img src="${S.set.qris}" style="width:180px"></div>`:'<p class="mut">Belum ada gambar QRIS. Pilih foto QRIS dari galeri HP/komputer.</p>'}
+ <div class="row"><label class="btn p" style="color:#fff">🖼️ ${S.set.qris?'Ganti':'Pilih'} foto dari galeri<input type="file" accept="image/*" hidden onchange="uploadQris(this)"></label>
+ ${S.set.qris?'<button class="d" onclick="hapusQris()">Hapus</button>':''}</div></div>
+ <div class="card"><b>Scan QR pembayaran tunai</b><div class="row"><input id="kode" placeholder="Kode pesanan (ORD...)" style="flex:1;margin:0">
  <button onclick="cari($('#kode').value)">Cari</button><button class="p" onclick="startScan()">📷 Scan</button></div><div id="vid"></div></div>
  <div id="hasil">${found?ocard(found):''}</div>
  <h3>Pesanan aktif (${act.length})</h3>${act.map(ocard).join('')||'<p class="mut">Belum ada pesanan aktif.</p>'}`}
+function uploadQris(i){const f=i.files[0];if(!f)return;if(!f.type.startsWith('image/'))return alert('Pilih file gambar');
+ resize(f,800,u=>mutate(d=>d.set.qris=u).then(()=>alert('QRIS berhasil disimpan')),.92)}
+function hapusQris(){if(confirm('Hapus gambar QRIS?'))mutate(d=>d.set.qris='')}
 function cari(k){k=String(k).trim().toUpperCase();const o=S.orders.find(x=>x.id===k);if(!o)return alert('Pesanan tidak ditemukan');found=o;stopScan();render()}
 async function startScan(){
  if(!('BarcodeDetector' in window))return alert('Browser tidak mendukung scan kamera. Ketik kode manual atau pakai Chrome.');
@@ -166,8 +173,8 @@ function tMenu(){
  <div class="row"><button class="p" onclick="saveMenu()">Simpan</button>${editId?'<button onclick="editId=null;render()">Batal</button>':''}</div></div>
  <div class="grid">${S.menu.map(m=>`<div class="item">${m.foto?`<img src="${m.foto}">`:'<div class="ph">🍽️</div>'}<div class="b"><b>${esc(m.nama)}</b><span class="mut">${esc(m.kategori)} • ${rp(m.harga)}</span>
  <div class="row" style="margin-top:auto"><button onclick="editId='${m.id}';render()">Ubah</button><button class="d" onclick="delMenu('${m.id}')">Hapus</button></div></div></div>`).join('')}</div>`}
-function resize(file,max,cb){const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const s=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');
- c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.7))};i.src=r.result};r.readAsDataURL(file)}
+function resize(file,max,cb,q=.7){const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const s=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');
+ c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',q))};i.src=r.result};r.readAsDataURL(file)}
 function pickFoto(inp){if(!inp.files[0])return;resize(inp.files[0],400,u=>{window._foto=u;$('#pv').innerHTML=`<img src="${u}" height="80">`})}
 function saveMenu(){const n=$('#mn').value.trim(),h=+$('#mh').value,k=$('#mk').value.trim()||'Makanan';if(!n||!h)return alert('Nama dan harga wajib diisi');
  mutate(d=>{if(editId){Object.assign(d.menu.find(m=>m.id===editId),{nama:n,harga:h,kategori:k,foto:window._foto||''})}
@@ -181,7 +188,7 @@ function tSet(){const s=S.set;
  <div class="card"><h3>Akun staf</h3><table>${s.users.map((u,i)=>`<tr><td>${esc(u.u)}</td><td>${u.r}</td><td>${u.u===user.u?'':`<button class="d" onclick="delUser(${i})">Hapus</button>`}</td></tr>`).join('')}</table>
  <div class="row" style="margin-top:10px"><input id="nu" placeholder="Username" style="flex:1;margin:0"><input id="np" placeholder="Password" style="flex:1;margin:0">
  <select id="nr" style="width:auto;margin:0"><option>Karyawan<option>Manager</select><button onclick="addUser()">Tambah</button></div></div>`}
-function pickQris(i){if(i.files[0])resize(i.files[0],500,u=>{window._qr=u;$('#qp').innerHTML=`<img src="${u}" height="100">`})}
+function pickQris(i){if(i.files[0])resize(i.files[0],800,u=>{window._qr=u;$('#qp').innerHTML=`<img src="${u}" height="100">`},.92)}
 function saveSet(){mutate(d=>{Object.assign(d.set,{toko:$('#st').value,ewallet:$('#se').value,bank:$('#sb').value});if(window._qr)d.set.qris=window._qr});alert('Tersimpan')}
 function addUser(){const u=$('#nu').value.trim(),p=$('#np').value;if(!u||!p)return;if(S.set.users.some(x=>x.u===u))return alert('Username sudah ada');
  mutate(d=>d.set.users.push({u,p,r:$('#nr').value}))}
